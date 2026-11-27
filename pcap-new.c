@@ -93,7 +93,7 @@ int pcap_findalldevs_ex(const char *source, struct pcap_rmtauth *auth, pcap_if_t
 		    "The source string must not be NULL.");
 		return -1;
 	}
-	if (strlen(source) > PCAP_BUF_SIZE)
+	if (strlen(source) >= PCAP_BUF_SIZE)
 	{
 		snprintf(errbuf, PCAP_ERRBUF_SIZE, "The source string is too long. Cannot handle it correctly.");
 		return -1;
@@ -143,7 +143,11 @@ int pcap_findalldevs_ex(const char *source, struct pcap_rmtauth *auth, pcap_if_t
 
 			/* Create the new device identifier */
 			if (pcap_createsrcstr(tmpstring, PCAP_SRC_IFLOCAL, NULL, NULL, dev->name, errbuf) == -1)
+			{
+				pcap_freealldevs(*alldevs);
+				*alldevs = NULL;
 				return -1;
+			}
 
 			/* Delete the old pointer */
 			free(dev->name);
@@ -156,6 +160,7 @@ int pcap_findalldevs_ex(const char *source, struct pcap_rmtauth *auth, pcap_if_t
 				    PCAP_ERRBUF_SIZE, errno,
 				    "malloc() failed");
 				pcap_freealldevs(*alldevs);
+				*alldevs = NULL;
 				return -1;
 			}
 
@@ -174,6 +179,7 @@ int pcap_findalldevs_ex(const char *source, struct pcap_rmtauth *auth, pcap_if_t
 				    PCAP_ERRBUF_SIZE, errno,
 				    "malloc() failed");
 				pcap_freealldevs(*alldevs);
+				*alldevs = NULL;
 				return -1;
 			}
 
@@ -214,6 +220,12 @@ int pcap_findalldevs_ex(const char *source, struct pcap_rmtauth *auth, pcap_if_t
 
 		if (name[stringlen - 1] != ENDING_CHAR)
 		{
+			if (stringlen + 1 >= sizeof(name))
+			{
+				snprintf(errbuf, PCAP_ERRBUF_SIZE,
+				    "The source string is too long. Cannot handle it correctly.");
+				return -1;
+			}
 			name[stringlen] = ENDING_CHAR;
 			name[stringlen + 1] = 0;
 
@@ -228,6 +240,12 @@ int pcap_findalldevs_ex(const char *source, struct pcap_rmtauth *auth, pcap_if_t
 		/* To perform directory listing, Win32 must have an 'asterisk' as ending char */
 		if (name[stringlen - 1] != '*')
 		{
+			if (stringlen + 1 >= sizeof(name))
+			{
+				snprintf(errbuf, PCAP_ERRBUF_SIZE,
+				    "The source string is too long. Cannot handle it correctly.");
+				return -1;
+			}
 			name[stringlen] = '*';
 			name[stringlen + 1] = 0;
 		}
@@ -293,7 +311,9 @@ int pcap_findalldevs_ex(const char *source, struct pcap_rmtauth *auth, pcap_if_t
 					pcapint_fmt_errmsg_for_errno(errbuf,
 					    PCAP_ERRBUF_SIZE, errno,
 					    "malloc() failed");
+					pcap_close(fp);
 					pcap_freealldevs(*alldevs);
+					*alldevs = NULL;
 #ifdef _WIN32
 					FindClose(filehandle);
 #else
@@ -327,7 +347,9 @@ int pcap_findalldevs_ex(const char *source, struct pcap_rmtauth *auth, pcap_if_t
 				/* Create the new source identifier */
 				if (pcap_createsrcstr(tmpstring, PCAP_SRC_FILE, NULL, NULL, filename, errbuf) == -1)
 				{
+					pcap_close(fp);
 					pcap_freealldevs(*alldevs);
+					*alldevs = NULL;
 #ifdef _WIN32
 					FindClose(filehandle);
 #else
@@ -342,7 +364,9 @@ int pcap_findalldevs_ex(const char *source, struct pcap_rmtauth *auth, pcap_if_t
 					pcapint_fmt_errmsg_for_errno(errbuf,
 					    PCAP_ERRBUF_SIZE, errno,
 					    "malloc() failed");
+					pcap_close(fp);
 					pcap_freealldevs(*alldevs);
+					*alldevs = NULL;
 #ifdef _WIN32
 					FindClose(filehandle);
 #else
@@ -361,7 +385,9 @@ int pcap_findalldevs_ex(const char *source, struct pcap_rmtauth *auth, pcap_if_t
 					pcapint_fmt_errmsg_for_errno(errbuf,
 					    PCAP_ERRBUF_SIZE, errno,
 					    "malloc() failed");
+					pcap_close(fp);
 					pcap_freealldevs(*alldevs);
+					*alldevs = NULL;
 #ifdef _WIN32
 					FindClose(filehandle);
 #else
